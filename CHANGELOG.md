@@ -9,6 +9,8 @@ Customer-facing notes for each release are in [RELEASE_NOTES.md](RELEASE_NOTES.m
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-02
+
 ### Changed
 - Cash is shown explicitly by every portfolio tool and widget, and stock weights are never
   rescaled to 100%. Cash is never a position row or a ticker (`CASH` is a real ticker).
@@ -441,7 +443,8 @@ not show the corresponding control.
 
 Initial release.
 
-[Unreleased]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.4.7...v1.5.0
 [1.4.7]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.4.6...v1.4.7

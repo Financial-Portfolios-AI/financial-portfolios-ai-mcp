@@ -9,6 +9,11 @@ suitability assessment has been performed.
 
 ---
 
+## Version 1.6.0 — December 2026
+
+- **Cash shown clearly:** when a model portfolio holds part of its value in cash, every tool and view now shows a separate cash line, and the stock weights are no longer stretched to look like 100% invested.
+- **Rebalancing:** a rebalance against a model now shows how much of your total would stay in cash.
+
 ## Version 1.5.1 — November 2026
 
 - **Easier to discover:** the server now publishes a standard "server card", so directories and AI clients can see what it is and how to connect before signing in.
