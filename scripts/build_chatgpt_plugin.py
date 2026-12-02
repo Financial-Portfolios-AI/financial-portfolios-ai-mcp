@@ -14,13 +14,14 @@ it, and the version from pyproject.toml.
 import json
 import shutil
 import sys
-import tomllib
 import zipfile
 from pathlib import Path
 
+import tomllib
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-from financial_portfolios_ai_mcp.disclosure import DISCLAIMER  # noqa: E402
+from financial_portfolios_ai_mcp.disclosure import DISCLAIMER
 
 ORIGIN = "https://financial-portfolios.ai"
 
