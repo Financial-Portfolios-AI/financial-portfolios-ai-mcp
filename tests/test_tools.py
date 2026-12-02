@@ -79,11 +79,13 @@ async def test_get_portfolio_history_tool(mock_portfolio_history):
 
 
 @pytest.mark.asyncio
-async def test_rebalance_portfolio_tool(mock_rebalance_result):
+async def test_rebalance_portfolio_tool(mock_rebalance_result, mock_portfolio_snapshot):
     """Test rebalance_portfolio tool execution."""
     with patch("financial_portfolios_ai_mcp.tools.get_async_client") as mock_client_factory:
         mock_client = AsyncMock()
         mock_client.rebalance_portfolio.return_value = mock_rebalance_result
+        # The target book the cash line is derived from.
+        mock_client.get_portfolio.return_value = mock_portfolio_snapshot
         mock_client.__aenter__.return_value = mock_client
         mock_client_factory.return_value = mock_client
 
@@ -96,6 +98,9 @@ async def test_rebalance_portfolio_tool(mock_rebalance_result):
         assert data["portfolio_code"] == "AQA_AGGRESSIVE"
         assert data["total_orders"] == 2
         assert data["orders"][0]["action"] == "BUY"
+        # The fixture book sends cash_allocation 0.08: an 8% cash target on $10,000.
+        assert data["cash"]["target_weight_pct"] == 8.0
+        assert data["cash"]["target_value"] == 800.0
         assert "disclaimer" in data
 
 

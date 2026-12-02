@@ -27,6 +27,7 @@ from financial_portfolios_ai.exceptions import (
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
+from financial_portfolios_ai_mcp import cash as cash_lines
 from financial_portfolios_ai_mcp import metrics, portal
 from financial_portfolios_ai_mcp.auth import get_async_client
 from financial_portfolios_ai_mcp.config import get_settings
@@ -63,9 +64,13 @@ def register_analysis_tools(server: MCPServer) -> None:
             "dominant sector, and how much of it carries no sector label. Use it for questions "
             "about concentration, diversification, sector exposure or which sector dominates. "
             "These are derived from the published weights, so they are available for the public "
-            "delayed book too - where the portal itself returns effective N, equity exposure and "
-            "cash allocation as null. No prices are involved and nothing here is a return or a "
-            "performance figure."
+            "delayed book too - where the portal itself may return effective N, equity exposure and "
+            "cash allocation as null. Cash is reported explicitly: `cash_allocation` and "
+            "`invested` (stock share) on the book's own scale, `cash_source` (`portal`, or "
+            "`derived` as 100% minus the stock weights), and a `Cash` line in the sector "
+            "breakdown so the shares sum to the whole book. Stock weights are never rescaled to "
+            "100%; effective N is computed on the stock weights normalised. No prices are "
+            "involved and nothing here is a return or a performance figure."
         ),
         annotations=ToolAnnotations(
             title="Concentration and sector mix",
@@ -103,13 +108,18 @@ def register_analysis_tools(server: MCPServer) -> None:
             return {"error": "Internal Error", "message": str(e), "disclaimer": DISCLAIMER}
 
         positions = data.get("positions") or []
+        cash = cash_lines.book_cash(positions, data.get("cash_allocation"))
         return {
             "portfolio_code": data.get("portfolio_code", portfolio_code.upper()),
             "as_of": str(data.get("as_of") or data.get("date") or "")[:10],
             "access": data.get("access"),
             "delayed": bool(data.get("delayed")),
+            "cash_allocation": cash["cash_allocation"],
+            "invested": cash["invested"],
+            "cash_source": cash["cash_source"],
+            "cash_summary": cash_lines.cash_sentence(cash, cash_lines.weight_unit(positions)),
             "concentration": metrics.concentration(positions),
-            "sectors": metrics.sector_mix(positions),
+            "sectors": cash_lines.with_cash_sector(metrics.sector_mix(positions), cash),
             "note": WEIGHT_NOTE,
             "disclaimer": DISCLAIMER,
         }

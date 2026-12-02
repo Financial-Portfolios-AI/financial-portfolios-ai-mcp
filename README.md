@@ -133,8 +133,25 @@ Portfolio reads serve one of two books, and every response says which via `acces
 | :--- | :--- | :--- |
 | Holdings | latest book | dated `<= today - 45 days` (`PUBLIC_HOLDINGS_LAG_DAYS`) |
 | Position fields | ticker, weight, sector, expected return, expected volatility | ticker, weight, sector only |
-| `equity_exposure` / `cash_allocation` / `effective_n` | populated | `null` |
+| `equity_exposure` / `cash_allocation` / `effective_n` | populated | `null` (`cash_allocation` may be populated by newer portals) |
 | `rebalance_portfolio` | allowed | 403 - subscription required |
+
+#### Cash
+
+A book can hold cash, and every tool shows it explicitly. Cash is never a position row and
+never a ticker (`CASH` is a real one), and stock weights are never rescaled to 100%: a book
+that is 82.9% stocks reports 82.9%, with 17.1% cash on its own line.
+
+- `get_portfolio_allocation` adds a `cash` block (`cash_allocation`, `invested`,
+  `cash_source`, `has_cash`) and a one-line `cash_summary`.
+- `get_portfolio_concentration` adds `cash_allocation`, `invested` and `cash_source`, and a
+  `Cash` line in the sector breakdown so the shares sum to the whole book. Effective N stays
+  computed on the stock weights normalised.
+- `rebalance_portfolio` adds a `cash` target line (weight and amount) next to the stock
+  orders; the Rebalance Studio and Portfolio Explorer show the same lines.
+- When the portal omits `cash_allocation` (older portal, delayed book), cash is derived as
+  `max(0, 1 - sum of weights)` and `cash_source` is `derived`. A remainder under 0.05% is
+  treated as rounding: no cash line.
 
 A portfolio code that is not an active public product returns **404**, deliberately
 indistinguishable from an unknown code.
