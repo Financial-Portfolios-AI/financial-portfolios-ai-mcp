@@ -304,6 +304,13 @@
     }
   }
 
+  // The cash target from a rebalance result: {weight (percent), value, derived} or null.
+  function cashLine(r) {
+    const c = r && r.cash;
+    if (!c || !isNum(c.target_weight_pct)) return null;
+    return { weight: c.target_weight_pct, value: isNum(c.target_value) ? c.target_value : null, derived: c.cash_source === "derived" };
+  }
+
   function renderResult() {
     const r = state.result;
     if (!r) { $("result").innerHTML = ""; return; }
@@ -316,6 +323,10 @@
       ["To sell", String(sells.length)],
     ];
     if (isNum(r.portfolio_value)) cards.push(["Holdings value", num(r.portfolio_value, 0)]);
+    // The orders cover stocks only. The model's cash target is its own line (never a CASH
+    // ticker, which is a real one): the portal's figure when sent, else derived server-side.
+    const cash = cashLine(r);
+    if (cash) cards.push([cash.derived ? "Cash target (derived)" : "Cash target", `${num(cash.weight)}%${isNum(cash.value) ? ` · ${num(cash.value, 0)}` : ""}`]);
 
     const body = orders.length ? orders.map((o) => {
       const action = String(o.action || "").toUpperCase();
@@ -329,11 +340,17 @@
         <td class="num">${isNum(o.change_pct) ? esc(num(o.change_pct)) + " pp" : "—"}</td>
       </tr>`;
     }).join("") : `<tr><td colspan="7" class="empty">These holdings already match the model.</td></tr>`;
+    const cashRow = cash
+      ? `<tr class="cash-row"><td><em>Cash</em>${cash.derived ? ` <span class="meta" title="100% minus the model's stock weights">(derived)</span>` : ""}</td>`
+        + `<td class="meta">Target</td><td class="num">—</td>`
+        + `<td class="num">${isNum(cash.value) ? esc(num(cash.value, 0)) : "—"}</td><td class="num">—</td>`
+        + `<td class="num">${esc(num(cash.weight))}%</td><td class="num">—</td></tr>`
+      : "";
 
     $("result").innerHTML = `<h2><span class="step">3</span>Alignment</h2>`
       + `<div class="meta">Difference between the holdings above and ${esc(nameOf(state.selected))}${r.snapshot_date ? `, as of ${esc(String(r.snapshot_date).slice(0, 10))}` : ""}.</div>`
       + `<div class="cards">${cards.map(([k, v]) => `<div class="card"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join("")}</div>`
-      + `<div class="tablebox"><table><thead><tr><th>Ticker</th><th>Action</th><th class="num">Quantity</th><th class="num">Est. value</th><th class="num">Current</th><th class="num">Target</th><th class="num">Change</th></tr></thead><tbody>${body}</tbody></table></div>`
+      + `<div class="tablebox"><table><thead><tr><th>Ticker</th><th>Action</th><th class="num">Quantity</th><th class="num">Est. value</th><th class="num">Current</th><th class="num">Target</th><th class="num">Change</th></tr></thead><tbody>${body}${cashRow}</tbody></table></div>`
       + `<div class="row" style="margin-top:10px">`
       + (r.csv_raw ? `<button id="export" class="action" type="button">${hostCaps.downloadFile ? "Download CSV" : "Show CSV"}</button>` : "")
       + `</div>`

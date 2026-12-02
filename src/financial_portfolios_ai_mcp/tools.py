@@ -12,6 +12,7 @@ from financial_portfolios_ai.exceptions import (
 )
 from mcp.types import ToolAnnotations
 
+from financial_portfolios_ai_mcp import cash as cash_lines
 from financial_portfolios_ai_mcp import portal
 from financial_portfolios_ai_mcp.auth import get_async_client, resolve_api_token
 from financial_portfolios_ai_mcp.config import get_settings
@@ -52,6 +53,42 @@ def access_error(e: AuthenticationError, portfolio_code: str = "") -> dict[str, 
         ),
         "disclaimer": DISCLAIMER,
     }
+
+
+async def _rebalance_cash_line(
+    result: dict[str, Any], portfolio_code: str, as_of: str | None
+) -> dict[str, Any] | None:
+    """The cash target line for a rebalance result.
+
+    The portal's figure when it sends one; otherwise derived from the target book, read
+    through the same cache as `get_portfolio_allocation`. A failure to read that book leaves
+    the line out (null) rather than failing the calculation the user asked for.
+    """
+    line = cash_lines.rebalance_cash(result)
+    if line is not None:
+        return line
+    try:
+        async def fetch() -> dict[str, Any]:
+            async with get_async_client() as client:
+                return (await client.get_portfolio(portfolio_code=portfolio_code, as_of=as_of)).model_dump()
+
+        book = await portal.read(
+            "get_portfolio_allocation",
+            get_settings().cache_ttl_allocation,
+            fetch,
+            portfolio_code=portfolio_code.upper(),
+            as_of=as_of,
+        )
+    except Exception:
+        logger.warning("rebalance_portfolio: target book unavailable, no cash line", exc_info=True)
+        return None
+    if not isinstance(book, dict) or not isinstance(book.get("positions") or [], list):
+        return None
+    line = cash_lines.rebalance_cash(result, book.get("positions") or [], book.get("cash_allocation"))
+    if line is not None:
+        # Which book the derived weight came from, so a mismatch with `snapshot_date` shows.
+        line["target_as_of"] = str(book.get("as_of") or book.get("date") or "")[:10] or None
+    return line
 
 
 def register_tools(server: Any) -> None:
@@ -128,6 +165,11 @@ def register_tools(server: Any) -> None:
             "fetch a historical snapshot via `as_of`. Output represents mathematical target-model "
             "allocation arithmetic, not personalized investment advice."
             " To compare against the user's own holdings, use the positions they provide with `open_rebalance_studio` or `rebalance_portfolio`."
+            " Cash is not a position: the `cash` block states the cash share and the invested "
+            "(stock) share of the book, and `cash_summary` says it in one line. When the portal "
+            "omits `cash_allocation`, the cash is derived as 100% minus the stock weights and "
+            "marked `derived`. Always show the cash line alongside the stocks, never rescale the "
+            "stock weights to 100%, and never present cash as a ticker (CASH is a real ticker)."
         ),
         annotations=ToolAnnotations(
             title="Portfolio holdings and target allocation",
@@ -163,7 +205,14 @@ def register_tools(server: Any) -> None:
                 portfolio_code=portfolio_code.upper(),
                 as_of=as_of,
             )
-            return {**data, "disclaimer": DISCLAIMER}
+            positions = data.get("positions") or []
+            cash = cash_lines.book_cash(positions, data.get("cash_allocation"))
+            return {
+                **data,
+                "cash": cash,
+                "cash_summary": cash_lines.cash_sentence(cash, cash_lines.weight_unit(positions)),
+                "disclaimer": DISCLAIMER,
+            }
         except AuthenticationError as e:
             return access_error(e, portfolio_code)
         except NotFoundError as e:
@@ -256,7 +305,11 @@ def register_tools(server: Any) -> None:
             "Note: Uploaded holdings data is processed solely for model alignment calculations. "
             "Output represents mathematical calculations, not trade execution or individualized investment advice. "
             "Use the holdings the user provides in the conversation, and prefer `open_rebalance_studio` "
-            "so they can check them first. It computes figures only and places no orders."
+            "so they can check them first. It computes figures only and places no orders. "
+            "The orders cover stocks only; the `cash` object is the model's cash target (weight "
+            "and amount) that remains after aligning - show it as its own line, never as a "
+            "ticker. `cash_source` is `derived` when it was computed from the target book "
+            "rather than sent by the portal."
         ),
         annotations=ToolAnnotations(
             title="Model alignment arithmetic",
@@ -285,8 +338,9 @@ def register_tools(server: Any) -> None:
                     as_of=as_of,
                 )
                 data = result.model_dump()
-                data["disclaimer"] = DISCLAIMER
-                return data
+            data["cash"] = await _rebalance_cash_line(data, portfolio_code, as_of)
+            data["disclaimer"] = DISCLAIMER
+            return data
         except AuthenticationError as e:
             return access_error(e, portfolio_code)
         except ValidationError as e:
@@ -332,7 +386,12 @@ def register_tools(server: Any) -> None:
                         "max_rows": 200,
                         "max_upload_size_kb": 512,
                     },
-                    "notes": "Cash can be specified with ticker CASH or USD. Headers: ticker, quantity (or shares/units).",
+                    "notes": (
+                        "Your own cash can be specified with ticker CASH or USD. Headers: ticker, "
+                        "quantity (or shares/units). In the result, the orders cover stocks only "
+                        "and the model's cash target is reported separately as a `cash` line "
+                        "(weight and amount)."
+                    ),
                     "disclaimer": DISCLAIMER,
                 }
         except Exception as e:

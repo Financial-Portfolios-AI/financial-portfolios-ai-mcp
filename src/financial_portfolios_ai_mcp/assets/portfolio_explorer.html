@@ -148,7 +148,7 @@
     <h2>Weight by sector</h2>
     <div id="sectors" class="bars"></div>
     <h2>Concentration</h2>
-    <div class="meta">Cumulative weight by holding rank.</div>
+    <div class="meta">Cumulative stock weight by holding rank, on the published weights: the curve ends at the stock share of the book, and any gap to 100% is cash.</div>
     <div id="concentration"></div>
   </section>
 
@@ -310,6 +310,36 @@
     weightScale = max > 1.5 ? 1 : 100;
   }
 
+  // Cash is not a position row and never a ticker (CASH is a real one). The portal sends it
+  // as `cash_allocation`; when that is null (older portal, delayed book) it is derived as the
+  // whole book minus the stock weights and marked derived. Everything stays on the weights'
+  // own scale: stock weights are never rescaled to 100%.
+  function cashOf(a) {
+    const weights = ((a && a.positions) || []).map((p) => p.weight).filter(isNum);
+    const invested = weights.reduce((s, w) => s + w, 0);
+    const unit = weights.length && (Math.max(...weights) > 1.5 || invested > 1.5) ? 100 : 1;
+    let cash, derived;
+    if (a && isNum(a.cash_allocation)) {
+      cash = unit === 100 && a.cash_allocation <= 1 ? a.cash_allocation * 100 : a.cash_allocation;
+      derived = false;
+    } else {
+      cash = unit - invested;
+      derived = true;
+    }
+    cash = Math.max(0, cash);
+    return { cash, invested, derived, unit, has: cash >= 0.0005 * unit };
+  }
+
+  // Raw cumulative stock weights by rank as fractions of the whole book (never divided by
+  // their own total, which would end every curve at 100%), plus the cash remainder.
+  function cumulativeCurve(positions, c) {
+    const unit = c ? c.unit : 1;
+    const weights = (positions || []).map((p) => p.weight).filter(isNum).sort((x, y) => y - x);
+    let run = 0;
+    const points = weights.map((w) => (run += w) / unit);
+    return { points, cash: c && c.has ? c.cash / unit : 0 };
+  }
+
   // ---------------------------------------------------------------------------
   // Rendering
   // ---------------------------------------------------------------------------
@@ -332,7 +362,7 @@
     const banner = $("banner");
     if (a && a.delayed) {
       banner.hidden = false;
-      banner.textContent = "You're viewing the public book, delayed about 45 days. It is not the current allocation. Expected return, volatility, equity exposure, cash and effective N are only shown for portfolios you subscribe to.";
+      banner.textContent = "You're viewing the public book, delayed about 45 days. It is not the current allocation. Expected return, volatility and equity exposure are only shown for portfolios you subscribe to.";
     } else {
       banner.hidden = true;
     }
@@ -347,10 +377,17 @@
       ["Top 5 weight", pct(top(5), 1)],
       ["Top 10 weight", pct(top(10), 1)],
     ];
-    // Omit null metrics rather than showing zero: they are null on the delayed book.
-    if (isNum(a.effective_n)) cards.push(["Effective N", a.effective_n.toFixed(1)]);
+    // Effective N is computed here on the stock weights normalised to 1 (see metricsOf), so
+    // it is the same figure on the live and delayed books; the portal's own value is the
+    // fallback. Omit null metrics rather than showing zero.
+    const m = metricsOf(a);
+    const effN = m && isNum(m.effectiveN) ? m.effectiveN : a.effective_n;
+    if (isNum(effN)) cards.push(["Effective N", effN.toFixed(1)]);
     if (isNum(a.equity_exposure)) cards.push(["Equity exposure", pct(a.equity_exposure, 1)]);
-    if (isNum(a.cash_allocation)) cards.push(["Cash", pct(a.cash_allocation, 1)]);
+    // Cash is always shown, derived when the portal leaves it out, so delayed books show it too.
+    const c = cashOf(a);
+    cards.push(["Stocks", pct(c.invested, 1)]);
+    cards.push([c.derived ? "Cash (derived)" : "Cash", pct(c.cash, 1)]);
     $("cards").innerHTML = cards.map(([k, v]) => `<div class="card"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join("");
   }
 
@@ -379,7 +416,14 @@
           + (hasSignals ? `<td class="num">${pct(p.expected_return, 1)}</td><td class="num">${pct(p.expected_volatility, 1)}</td>` : "")
           + `</tr>`).join("")
       : `<tr><td colspan="${cols.length}" class="empty">No holdings match.</td></tr>`;
-    $("holdings").innerHTML = head + `<tbody>${body}</tbody>`;
+    // Cash is its own line under the stocks, never a sortable "ticker" among them.
+    const c = cashOf(a);
+    const cashRow = c.has && (!q || "cash".includes(q))
+      ? `<tr class="cash-row"><td><em>Cash</em>${c.derived ? ` <span class="meta" title="Not sent by the portal: 100% minus the stock weights">(derived)</span>` : ""}</td><td>—</td>`
+          + `<td class="num">${pct(c.cash)}<span class="wbar" style="width:${Math.round(Math.min(1, c.cash / maxW) * 60)}px"></span></td>`
+          + (hasSignals ? `<td class="num">—</td><td class="num">—</td>` : "") + `</tr>`
+      : "";
+    $("holdings").innerHTML = head + `<tbody>${body}${cashRow}</tbody>`;
     $("count").textContent = `${rows.length} of ${all.length} holdings`;
     lastHoldings = { rows, total: all.length, filter: q, sortKey: state.sortKey, sortDir: state.sortDir };
     const applySort = (th) => {
@@ -402,29 +446,37 @@
     const bySector = new Map();
     pos.forEach((p) => { if (isNum(p.weight)) bySector.set(p.sector || "Unclassified", (bySector.get(p.sector || "Unclassified") || 0) + p.weight); });
     const rows = [...bySector.entries()].sort((a, b) => b[1] - a[1]);
+    // Cash gets its own bar after the sectors, so the bars add up to the whole book.
+    const c = cashOf(state.allocation);
+    if (rows.length && c.has) rows.push([c.derived ? "Cash (derived)" : "Cash", c.cash, true]);
     const max = Math.max(0.0001, ...rows.map((r) => r[1]));
     $("sectors").innerHTML = rows.length
-      ? rows.map(([s, w]) => `<div class="bar-row"><div class="label" title="${esc(s)}">${esc(s)}</div>`
-          + `<div class="bar-track"><div class="bar-fill" style="width:${(w / max) * 100}%"></div></div>`
+      ? rows.map(([s, w, isCash]) => `<div class="bar-row"><div class="label" title="${esc(s)}">${isCash ? `<em>${esc(s)}</em>` : esc(s)}</div>`
+          + `<div class="bar-track"><div class="bar-fill" style="width:${(w / max) * 100}%${isCash ? ";opacity:.45" : ""}"></div></div>`
           + `<div class="right">${pct(w, 1)}</div></div>`).join("")
       : `<div class="empty">No sector data.</div>`;
 
-    // Cumulative weight curve.
-    const weights = pos.map((p) => p.weight).filter(isNum).sort((a, b) => b - a);
-    if (!weights.length) { $("concentration").innerHTML = ""; return; }
-    const total = weights.reduce((s, w) => s + w, 0) || 1;
-    let run = 0;
-    const cum = weights.map((w) => (run += w) / total);
+    // Cumulative weight curve, on the raw weights: it ends at the stock share of the book
+    // (e.g. 82.9%), not at 100%, and the gap up to 100% is the cash.
+    const curve = cumulativeCurve(pos, c);
+    if (!curve.points.length) { $("concentration").innerHTML = ""; return; }
+    const cum = curve.points;
     const W = 560, H = 150, P = 26;
     const x = (i) => P + (i / Math.max(1, cum.length - 1)) * (W - P * 2);
     const y = (v) => H - P + 4 - v * (H - P * 2);
     const line = cum.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
     const area = `${x(0)},${y(0)} ${line} ${x(cum.length - 1)},${y(0)}`;
     const grid = [0, 0.5, 1].map((v) => `<line x1="${P}" x2="${W - P}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="2" y="${y(v) + 3}">${Math.round(v * 100)}%</text>`).join("");
-    $("concentration").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Cumulative weight by holding rank">
+    const end = cum[cum.length - 1];
+    const cashGap = curve.cash > 0
+      ? `<line x1="${x(cum.length - 1)}" x2="${x(cum.length - 1)}" y1="${y(end)}" y2="${y(end + curve.cash)}" stroke="var(--muted, #888)" stroke-width="2" stroke-dasharray="3 3"/>`
+        + `<text x="${(x(cum.length - 1) - 110).toFixed(1)}" y="${(y(end + curve.cash / 2) + 3).toFixed(1)}">${c.derived ? "cash (derived)" : "cash"} ${(curve.cash * 100).toFixed(1)}%</text>`
+      : "";
+    $("concentration").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Cumulative stock weight by holding rank, ending at ${(end * 100).toFixed(1)}%${curve.cash > 0 ? `; cash ${(curve.cash * 100).toFixed(1)}%` : ""}">
       ${grid}
       <polygon points="${area}" fill="var(--accent-soft)"/>
       <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+      ${cashGap}
       <text x="${P}" y="${H - 4}">1</text><text x="${W - P - 10}" y="${H - 4}">${cum.length}</text>
     </svg>`;
   }
@@ -563,6 +615,9 @@
         top5_pct: asPct(m.top5), top10_pct: asPct(m.top10), largest_pct: asPct(m.largest, 2),
         effective_n: m.effectiveN ? Number(m.effectiveN.toFixed(1)) : null,
       };
+      const c = cashOf(a);
+      structured.cash = { stocks_pct: asPct(c.invested), cash_pct: asPct(c.cash), source: c.derived ? "derived" : "portal" };
+      lines.push(`The book is ${pct(c.invested, 1)} stocks and ${pct(c.cash, 1)} cash${c.derived ? " (cash derived as 100% minus the stock weights)" : ""}; cash is not a holding.`);
     }
     if (currentTab === "holdings") {
       const q = $("filter").value.trim();
@@ -758,8 +813,8 @@
       + row("Top 5 weight", (c) => pct(c.s.top5, 1))
       + row("Top 10 weight", (c) => pct(c.s.top10, 1))
       + row("Largest sector", (c) => c.s.lead ? `${esc(c.s.lead[0])} · ${pct(c.s.lead[1], 1)}` : "—")
-      + row("Effective N", (c) => isNum(c.a.effective_n) ? c.a.effective_n.toFixed(1) : "—")
-      + row("Equity / cash", (c) => isNum(c.a.equity_exposure) ? `${pct(c.a.equity_exposure, 0)} / ${pct(c.a.cash_allocation, 0)}` : "—")
+      + row("Effective N", (c) => { const m = metricsOf(c.a); const n = m && isNum(m.effectiveN) ? m.effectiveN : c.a.effective_n; return isNum(n) ? n.toFixed(1) : "—"; })
+      + row("Stocks / cash", (c) => { const k = cashOf(c.a); return `${pct(k.invested, 0)} / ${pct(k.cash, 0)}${k.derived ? " (derived)" : ""}`; })
       + `</tbody></table></div>`;
 
     const allSectors = [...new Set(cols.flatMap((c) => [...c.s.sectors.keys()]))]

@@ -9,6 +9,30 @@ Customer-facing notes for each release are in [RELEASE_NOTES.md](RELEASE_NOTES.m
 
 ## [Unreleased]
 
+### Changed
+- Cash is shown explicitly by every portfolio tool and widget, and stock weights are never
+  rescaled to 100%. Cash is never a position row or a ticker (`CASH` is a real ticker).
+  When the portal omits `cash_allocation` (older portal, public delayed book) it is derived as
+  `max(0, 1 - sum of weights)` and marked `cash_source: "derived"`; a remainder under 0.05% is
+  rounding and gives no cash line. New module `cash.py`.
+  - `get_portfolio_allocation`: adds a `cash` block and a one-line `cash_summary`
+    (e.g. "Stocks 82.9%, cash 17.1%."). The portal's own fields pass through unchanged.
+  - `get_portfolio_concentration`: adds `cash_allocation`, `invested`, `cash_source` and
+    `cash_summary`, and a `Cash` line (`is_cash: true`) in `sectors.sectors` with a `total`, so
+    the breakdown sums to the whole book. Dominant sector and effective N stay stock-only.
+  - `rebalance_portfolio`: adds a `cash` target line (`target_weight_pct`, `target_value`,
+    `cash_source`). The portal's line is used when the result carries one; otherwise it is
+    derived from the target book (holdings value minus the invested target). A failure to read
+    the target book leaves `cash` null and still returns the orders.
+  - `get_rebalance_template`: notes say the result reports cash separately; `CASH`/`USD` stay
+    accepted as the user's own cash holding.
+  - Portfolio Explorer: Stocks and Cash cards on every book (labelled "derived" when computed);
+    Effective N uses the page's own normalised figure, the portal's as fallback; a Cash row in
+    the holdings table and a Cash bar in the sector chart; the cumulative-weight curve plots
+    raw weights ending at the stock share with the cash gap marked (it was divided by the
+    total, so it always ended at 100%); the compare table shows "Stocks / cash".
+  - Rebalance Studio: a Cash target card and a Cash row under the orders.
+
 ## [1.5.1] - 2026-11-25
 
 ### Added
