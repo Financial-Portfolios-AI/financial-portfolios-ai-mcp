@@ -12,8 +12,7 @@ notice lives) is read by the model, not by a person browsing a directory.
 
 DISCLAIMER = (
     "Informational and educational purposes only. Not investment, legal, or tax advice, "
-    "and not a recommendation or solicitation. No suitability assessment has been performed. "
-    "All outputs represent mathematical target-model alignment arithmetic."
+    "and not a recommendation or solicitation. No suitability assessment has been performed."
 )
 
 # Prompt bodies prefix the same notice with a label so it reads as a disclaimer

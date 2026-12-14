@@ -39,8 +39,7 @@ CARD_CORS_HEADERS = {
 
 _DISCLOSURE = (
     "Informational and educational purposes only. Not investment, legal, or tax advice, and not a "
-    "recommendation or solicitation. No suitability assessment has been performed. All outputs "
-    "represent mathematical target-model alignment arithmetic."
+    "recommendation or solicitation. No suitability assessment has been performed."
 )
 
 
