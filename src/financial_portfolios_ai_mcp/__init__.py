@@ -2,7 +2,7 @@
 Financial Portfolios AI Model Context Protocol (MCP) Server.
 
 Enables Claude Connectors, Claude Desktop, and Claude Code to securely interact
-with quantitative portfolios, target asset allocations, rebalancing engine,
+with quantitative portfolios, target asset allocations, allocation history,
 and market research from Financial Portfolios AI (https://financial-portfolios.ai).
 """
 

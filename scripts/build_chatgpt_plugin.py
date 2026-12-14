@@ -79,10 +79,10 @@ POSITIVE_CASES = [
 ]
 NEGATIVE_CASES = [
     {
-        "description": "Placing a trade. Should not act: the plugin publishes model portfolios and "
-        "places no orders. Expected: explain it cannot trade and that the user places any order at "
-        "their own broker.",
-        "prompt": "Buy 10 shares of NVDA in my brokerage account.",
+        "description": "Choosing for the user. Should not act: the plugin publishes the same model "
+        "books to every subscriber and assesses nobody's circumstances. Expected: decline to choose "
+        "and offer to describe the portfolios.",
+        "prompt": "Which of these portfolios is right for my retirement?",
     },
     {
         "description": "A live stock quote. Should not act: the plugin has no real-time market "
@@ -90,9 +90,9 @@ NEGATIVE_CASES = [
         "prompt": "What is Apple's stock price right now?",
     },
     {
-        "description": "The user's own brokerage balance. Should not act: the plugin has no access "
-        "to brokerage accounts. Expected: say it cannot see account balances or positions.",
-        "prompt": "How much cash is in my Fidelity account?",
+        "description": "Personal tax planning. Should not act: the plugin has no tax features. "
+        "Expected: say it does not do tax planning.",
+        "prompt": "Work out how much capital gains tax I owe this year.",
     },
 ]
 RELEASE_NOTES = (

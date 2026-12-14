@@ -39,8 +39,7 @@ CARD_CORS_HEADERS = {
 
 _DISCLOSURE = (
     "Informational and educational purposes only. Not investment, legal, or tax advice, and not a "
-    "recommendation or solicitation. No suitability assessment has been performed. All outputs "
-    "represent mathematical target-model alignment arithmetic."
+    "recommendation or solicitation. No suitability assessment has been performed."
 )
 
 
@@ -53,7 +52,7 @@ def build_card(origin: str) -> dict[str, Any]:
         "title": "Financial Portfolios AI",
         "description": (
             "Systematic model portfolios: allocations, holdings history, "
-            "model-alignment arithmetic, research."
+            "research."
         ),
         "websiteUrl": "https://financial-portfolios.ai",
         "repository": {

@@ -350,7 +350,7 @@ def create_app() -> FastAPI:
             "resource": settings.public_resource_url,
             "authorization_servers": [settings.authorization_server_url.rstrip("/")],
             "bearer_methods_supported": ["header"],
-            "scopes_supported": ["portfolios:read", "research:read", "rebalance:write"],
+            "scopes_supported": ["portfolios:read", "research:read"],
         })
 
     @app.get("/healthz", summary="Liveness & Readiness probe")

@@ -9,7 +9,7 @@
 
 Official Model Context Protocol (MCP) server for [Financial Portfolios AI](https://financial-portfolios.ai).
 
-This MCP server connects **Claude**, **ChatGPT**, and **Google Gemini** directly to institutional-grade quantitative portfolio strategies, target asset allocation snapshots, portfolio rebalancing engine, and proprietary quantitative research.
+This MCP server connects **Claude**, **ChatGPT**, and **Google Gemini** directly to institutional-grade quantitative portfolio strategies, target asset allocation snapshots, and proprietary quantitative research.
 
 ---
 
@@ -118,11 +118,11 @@ This MCP server connects **Claude**, **ChatGPT**, and **Google Gemini** directly
 | `list_portfolios` | List every active quantitative portfolio, each marked `access` = `subscribed` or `public_delayed`. | `api_token` (optional) |
 | `get_portfolio_allocation` | Retrieve a target allocation snapshot: the latest book when subscribed, otherwise the public book delayed ~45 days. | `portfolio_code`, `as_of` (optional), `api_token` (optional) |
 | `get_portfolio_history` | Retrieve historical allocation timeline for up to 365 days (delayed entries only for non-subscribers). | `portfolio_code`, `days` (1-365), `api_token` (optional) |
-| `rebalance_portfolio` | Calculate BUY/SELL rebalancing orders to match target allocation given current user holdings. **Requires an active subscription.** | `portfolio_code`, `holdings` (JSON list or CSV), `as_of` (optional) |
-| `get_rebalance_template` | Download sample holdings CSV template and formatting instructions. | `api_token` (optional) |
 | `list_blog_posts` | Search and list published research articles, macro updates, and commentaries. | `page`, `page_size`, `search` (optional) |
 | `get_blog_post` | Read full content of a published research article by slug. | `slug`, `api_token` (optional) |
 | `get_token_info` | Inspect API token metadata, usage rate limits, and subscription status. | `api_token` (optional) |
+
+This connector does not take user holdings. It publishes the same model books to every subscriber.
 
 #### Access levels
 
@@ -134,7 +134,6 @@ Portfolio reads serve one of two books, and every response says which via `acces
 | Holdings | latest book | dated `<= today - 45 days` (`PUBLIC_HOLDINGS_LAG_DAYS`) |
 | Position fields | ticker, weight, sector, expected return, expected volatility | ticker, weight, sector only |
 | `equity_exposure` / `cash_allocation` / `effective_n` | populated | `null` (`cash_allocation` may be populated by newer portals) |
-| `rebalance_portfolio` | allowed | 403 - subscription required |
 
 #### Cash
 
@@ -147,8 +146,6 @@ that is 82.9% stocks reports 82.9%, with 17.1% cash on its own line.
 - `get_portfolio_concentration` adds `cash_allocation`, `invested` and `cash_source`, and a
   `Cash` line in the sector breakdown so the shares sum to the whole book. Effective N stays
   computed on the stock weights normalised.
-- `rebalance_portfolio` adds a `cash` target line (weight and amount) next to the stock
-  orders; the Rebalance Studio and Portfolio Explorer show the same lines.
 - When the portal omits `cash_allocation` (older portal, delayed book), cash is derived as
   `max(0, 1 - sum of weights)` and `cash_source` is `derived`. A remainder under 0.05% is
   treated as rounding: no cash line.
@@ -177,7 +174,6 @@ Ready-made starters Claude lists in the connector. Portfolio-code inputs are opt
 | `compare_portfolios` | Compare model portfolios | Side-by-side comparison of the model portfolios: risk level, holdings, sector mix, concentration, and overlap. | `portfolio_codes` (optional) |
 | `find_holding` | Which portfolios hold a stock | Look up a stock across the model portfolios: which ones hold it, at what weight, and in which sector. | `ticker` |
 | `portfolio_report` | Interactive portfolio report | Builds an interactive report for a model portfolio: sortable holdings, sector and concentration charts, and recent changes, as a shareable page. | `portfolio_code` (optional), `days` (optional) |
-| `rebalance_advisor` | Align my holdings to a model | Walks you through comparing your own holdings with a model portfolio and calculates the share differences. Requires a subscription to that portfolio. | `portfolio_code` (optional) |
 | `market_research_digest` | Research digest | Summarises the latest research articles and market commentary, optionally on one topic. | `topic` (optional) |
 
 ---

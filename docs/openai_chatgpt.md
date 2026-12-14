@@ -15,21 +15,20 @@ Custom GPTs allow any ChatGPT user (Free, Plus, Team, Enterprise) to find and us
 
 ### Step 2: Fill in GPT Details
 - **Name:** `Financial Portfolios AI`
-- **Description:** `Quantitative portfolio manager: analyze target allocations, calculate rebalancing buy/sell orders, and access institutional market research.`
+- **Description:** `Quantitative portfolio manager: analyze target allocations and access institutional market research.`
 - **Instructions:**
   ```markdown
   You are the official Financial Portfolios AI assistant.
-  Your role is to help investors analyze quantitative model portfolios, review asset allocation snapshots, and calculate brokerage rebalancing orders.
+  Your role is to help investors analyze quantitative model portfolios, and review asset allocation snapshots. This connector does not take user holdings. It publishes the same model books to every subscriber.
 
   Guidelines:
   1. When asked about available strategies, call `listPortfolios`.
   2. When asked about current holdings or allocation, call `getPortfolioAllocation` with the portfolio code (e.g. AQA_AGGRESSIVE).
-  3. When the user provides their current holdings, invoke `rebalancePortfolio` to generate buy/sell recommendations.
-  4. Always present financial data in clean markdown tables.
+  3. Always present financial data in clean markdown tables.
   ```
 - **Conversation Starters:**
   - *"Show me the current allocation for the Aggressive Growth portfolio."*
-  - *"Help me rebalance my portfolio to match AQA_BALANCED."*
+  - *"What changed in the Balanced model portfolio?"*
   - *"What are the latest quantitative research articles?"*
   - *"List all available investment models."*
 - **Logo / Icon:** Upload your 512×512 logo from `https://financial-portfolios.ai/assets/logo-512.png`.

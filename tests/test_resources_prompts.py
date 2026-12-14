@@ -84,20 +84,6 @@ async def test_portfolio_review_prompt():
 
 
 @pytest.mark.asyncio
-async def test_rebalance_advisor_prompt():
-    """Test generating rebalance_advisor prompt."""
-    prompt_result = await mcp_server.get_prompt(
-        "rebalance_advisor", {"portfolio": "AQA_AGGRESSIVE"}
-    )
-    assert prompt_result is not None
-    msg_text = (
-        prompt_result.messages[0].content.text if prompt_result.messages else str(prompt_result)
-    )
-    assert "AQA_AGGRESSIVE" in msg_text
-    assert "rebalance" in msg_text.lower()
-
-
-@pytest.mark.asyncio
 async def test_market_research_digest_prompt():
     """Test generating market_research_digest prompt."""
     prompt_result = await mcp_server.get_prompt("market_research_digest", {})

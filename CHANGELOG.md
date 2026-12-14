@@ -9,6 +9,21 @@ Customer-facing notes for each release are in [RELEASE_NOTES.md](RELEASE_NOTES.m
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-13
+
+### Removed
+- Tools `rebalance_portfolio`, `open_rebalance_studio` (with its MCP App) and
+  `get_rebalance_template`.
+- Prompts `rebalance_advisor` and `drift_check`, and the matching `start_here` journeys.
+- Server-instruction sections about user holdings and acting on calculations, and the rule
+  for recalculating performance from user-supplied prices.
+- The `rebalance:write` scope, and the matching paths in `openapi.yaml`.
+
+### Changed
+- This connector does not take user holdings. It publishes the same model books to every subscriber.
+- "My portfolio" wording refers to subscribed model portfolios; the Research Reader filter is
+  now "Mentions model holdings".
+
 ## [1.6.0] - 2026-12-02
 
 ### Changed
@@ -443,7 +458,8 @@ not show the corresponding control.
 
 Initial release.
 
-[Unreleased]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.4.7...v1.5.0

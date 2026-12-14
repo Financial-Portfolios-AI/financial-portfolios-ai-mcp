@@ -17,8 +17,6 @@ import pytest
 from financial_portfolios_ai.models import (
     PortfolioSnapshot,
     Position,
-    RebalanceOrder,
-    RebalanceResult,
 )
 
 from financial_portfolios_ai_mcp import cash as cash_lines
@@ -173,60 +171,6 @@ async def test_concentration_of_a_fully_invested_book_adds_no_cash_sector():
 
 
 # --------------------------------------------------------------------------- #
-# rebalance_portfolio
-# --------------------------------------------------------------------------- #
-
-
-def _rebalance(**extra):
-    return RebalanceResult(
-        portfolio_code="AQA_AGGRESSIVE", snapshot_date="2026-12-01", total_orders=1,
-        portfolio_value=10000.0, csv_raw="ticker,action\nT00,BUY\n",
-        orders=[RebalanceOrder(ticker="T00", action="BUY", quantity=1.0, estimated_value=184.22,
-                               current_weight_pct=0.0, target_weight_pct=1.8422, change_pct=1.8422)],
-        **extra,
-    )
-
-
-@pytest.mark.asyncio
-async def test_rebalance_derives_a_cash_target_line_from_the_target_book():
-    client = _client(rebalance_portfolio=_rebalance(), get_portfolio=_aggressive(cash_allocation=None))
-    data = await _call("tools", "rebalance_portfolio",
-                       {"portfolio_code": "AQA_AGGRESSIVE", "holdings": [{"ticker": "AAPL", "quantity": 10}]}, client)
-    assert data["cash"]["label"] == "Cash"
-    assert data["cash"]["cash_source"] == "derived"
-    assert data["cash"]["target_weight_pct"] == pytest.approx(17.1)
-    # Total value minus the invested target.
-    assert data["cash"]["target_value"] == pytest.approx(1710.0)
-    assert data["cash"]["target_as_of"] == "2026-12-01"
-    assert all(o["ticker"] != "CASH" for o in data["orders"])
-
-
-@pytest.mark.asyncio
-async def test_rebalance_prefers_the_portals_own_cash_line():
-    result = _rebalance().model_dump()
-    result["cash"] = {"target_weight_pct": 17.1, "target_value": 1710.0}
-    line = cash_lines.rebalance_cash(result)
-    assert line == {"label": "Cash", "target_weight_pct": 17.1, "target_value": 1710.0, "cash_source": "portal"}
-
-
-@pytest.mark.asyncio
-async def test_rebalance_without_a_target_book_still_returns_the_orders():
-    client = _client(rebalance_portfolio=_rebalance())
-    client.get_portfolio.side_effect = RuntimeError("portal down")
-    data = await _call("tools", "rebalance_portfolio",
-                       {"portfolio_code": "AQA_AGGRESSIVE", "holdings": [{"ticker": "AAPL", "quantity": 10}]}, client)
-    assert data["total_orders"] == 1
-    assert data["cash"] is None
-
-
-@pytest.mark.asyncio
-async def test_template_keeps_cash_as_the_users_own_holding():
-    data = await _call("tools", "get_rebalance_template", {}, _client(get_rebalance_template="ticker,quantity\n"))
-    assert "CASH" in data["notes"]
-    assert "`cash` line" in data["notes"]
-
-
-# --------------------------------------------------------------------------- #
 # Widgets: run the pages' own helpers under node
 # --------------------------------------------------------------------------- #
 
@@ -270,23 +214,3 @@ def test_explorer_page_shows_cash_in_cards_table_sectors_and_compare():
     assert 'row("Stocks / cash"' in html
     # The old renormalising curve (each cumulative weight divided by the total) is gone.
     assert "(run += w) / total" not in html
-
-
-@needs_node
-def test_studio_cash_line_reads_the_tool_result(tmp_path):
-    html = (ASSETS / "rebalance_studio.html").read_text(encoding="utf-8")
-    script = tmp_path / "studio.js"
-    script.write_text(
-        'const isNum = (v) => typeof v === "number" && Number.isFinite(v);\n'
-        f"{_js_function(html, 'cashLine')}\n"
-        "const out = [\n"
-        "  cashLine({ cash: { target_weight_pct: 17.1, target_value: 1710, cash_source: 'derived' } }),\n"
-        "  cashLine({ cash: null }),\n"
-        "];\n"
-        "process.stdout.write(JSON.stringify(out));\n",
-        encoding="utf-8",
-    )
-    derived, missing = json.loads(subprocess.run(["node", str(script)], capture_output=True, text=True, check=True).stdout)
-    assert derived == {"weight": 17.1, "value": 1710, "derived": True}
-    assert missing is None
-    assert "${cashRow}" in html

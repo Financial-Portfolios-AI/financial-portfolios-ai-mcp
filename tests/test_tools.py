@@ -79,48 +79,6 @@ async def test_get_portfolio_history_tool(mock_portfolio_history):
 
 
 @pytest.mark.asyncio
-async def test_rebalance_portfolio_tool(mock_rebalance_result, mock_portfolio_snapshot):
-    """Test rebalance_portfolio tool execution."""
-    with patch("financial_portfolios_ai_mcp.tools.get_async_client") as mock_client_factory:
-        mock_client = AsyncMock()
-        mock_client.rebalance_portfolio.return_value = mock_rebalance_result
-        # The target book the cash line is derived from.
-        mock_client.get_portfolio.return_value = mock_portfolio_snapshot
-        mock_client.__aenter__.return_value = mock_client
-        mock_client_factory.return_value = mock_client
-
-        holdings = [{"ticker": "AAPL", "quantity": 10}]
-        result_raw = await mcp_server.call_tool(
-            "rebalance_portfolio",
-            {"portfolio_code": "AQA_AGGRESSIVE", "holdings": holdings},
-        )
-        data = json.loads(_extract_text(result_raw))
-        assert data["portfolio_code"] == "AQA_AGGRESSIVE"
-        assert data["total_orders"] == 2
-        assert data["orders"][0]["action"] == "BUY"
-        # The fixture book sends cash_allocation 0.08: an 8% cash target on $10,000.
-        assert data["cash"]["target_weight_pct"] == 8.0
-        assert data["cash"]["target_value"] == 800.0
-        assert "disclaimer" in data
-
-
-@pytest.mark.asyncio
-async def test_get_rebalance_template_tool():
-    """Test get_rebalance_template tool execution."""
-    with patch("financial_portfolios_ai_mcp.tools.get_async_client") as mock_client_factory:
-        mock_client = AsyncMock()
-        mock_client.get_rebalance_template.return_value = "ticker,quantity,price,value\nAAPL,10,,\n"
-        mock_client.__aenter__.return_value = mock_client
-        mock_client_factory.return_value = mock_client
-
-        result_raw = await mcp_server.call_tool("get_rebalance_template", {})
-        data = json.loads(_extract_text(result_raw))
-        assert "ticker,quantity" in data["template_csv"]
-        assert "required_columns" in data
-        assert "disclaimer" in data
-
-
-@pytest.mark.asyncio
 async def test_list_blog_posts_tool(mock_blog_posts):
     """Test list_blog_posts tool execution."""
     with patch("financial_portfolios_ai_mcp.tools.get_async_client") as mock_client_factory:

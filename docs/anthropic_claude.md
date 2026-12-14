@@ -28,7 +28,7 @@ Anthropic conducts connector reviews through the integrated in-product submissio
 
 ### Step 2: Configure Server Details
 - **Connector Name:** `Financial Portfolios AI`
-- **Description:** `Access quantitative model portfolios, inspect target asset allocations, calculate rebalancing buy/sell orders, and explore institutional investment research.`
+- **Description:** `Access quantitative model portfolios, inspect target asset allocations, and explore institutional investment research.`
 - **Transport Type:** Select `Streamable HTTP` (or `SSE`).
 - **Endpoint URL:** `https://<your-cloud-run-domain>/mcp`
 - **Website URL:** `https://financial-portfolios.ai`
@@ -46,12 +46,10 @@ Anthropic conducts connector reviews through the integrated in-product submissio
 
 ### Step 4: Validate Tools & Schema
 1. The submission portal will ping your `/mcp` endpoint and execute an automated JSON-RPC handshake (`tools/list`, `resources/list`, `prompts/list`).
-2. Verify that all 8 tools are recognized:
+2. Verify that all 6 tools are recognized:
    - `list_portfolios`
    - `get_portfolio_allocation`
    - `get_portfolio_history`
-   - `rebalance_portfolio`
-   - `get_rebalance_template`
    - `list_blog_posts`
    - `get_blog_post`
    - `get_token_info`

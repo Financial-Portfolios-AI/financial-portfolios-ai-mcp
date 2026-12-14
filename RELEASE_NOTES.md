@@ -9,6 +9,13 @@ suitability assessment has been performed.
 
 ---
 
+## Version 2.0.0
+
+- Features that took your own holdings have been removed, along with the panel and prompts that
+  used them. This connector does not take user holdings. It publishes the same model books to every subscriber.
+- The connector no longer recalculates performance from prices you supply; it shows the
+  published figures only.
+
 ## Version 1.6.0 — December 2026
 
 - **Cash shown clearly:** when a model portfolio holds part of its value in cash, every tool and view now shows a separate cash line, and the stock weights are no longer stretched to look like 100% invested.

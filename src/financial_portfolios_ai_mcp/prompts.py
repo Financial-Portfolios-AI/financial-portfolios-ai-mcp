@@ -70,7 +70,7 @@ a delayed book as the current allocation, and never fill in the null metrics."""
 _PANELS = """\
 Offer the matching interactive panel where one fits, rather than only printing a long table:
 `open_portfolio_explorer` to browse one portfolio, `open_breadth_board` for anything spanning
-portfolios, `open_rebalance_studio` for alignment, `open_research_reader` for research, and
+portfolios, `open_research_reader` for research, and
 `open_access_centre` for access questions. Offer it; do not insist. A client that cannot render
 panels still receives the same data as JSON, so answer from that rather than telling the user
 their client is unsupported."""
@@ -81,10 +81,7 @@ Performance comes from `get_portfolio_performance` (curve and risk statistics) a
 hypothetical and simulated. Whenever you show any of those figures, include the `disclaimer`
 field from that same response, in full and unaltered. Check `available` first: while price
 history is backfilling it is false with a `reason`, which you should report rather than treat as
-an error or as zero. If the user supplies their own prices and asks for a recalculation, you may
-compute it from the published weights (`get_portfolio_history`), but present it as the user's own
-hypothetical calculation from their data - never as the publisher's figure - and say it may differ
-from the published performance."""
+an error or as zero. Show only the published figures; do not compute performance of your own."""
 
 _BOUNDARY = """\
 Stay informational. Describe what the model portfolios contain and how they differ; do
@@ -140,7 +137,7 @@ def _days_field(default: int, what: str) -> Any:
 
 
 async def _complete_ticker(value: str) -> Completion:
-    """Suggest tickers the user's portfolios actually hold.
+    """Suggest tickers the model portfolios actually hold.
 
     `find_holding` asks which portfolios hold a stock, and the useful answers are the
     tickers that are in a book at all - typing one that is held nowhere returns an empty
@@ -294,12 +291,10 @@ def register_prompts(server: Any) -> None:
 | How has it done | "How has <portfolio> performed?" | `get_portfolio_performance` |
 | What changed | "What changed in <portfolio> this month?" | `get_portfolio_changes` |
 | What the portfolios agree on | "What do my portfolios have in common?" | `open_breadth_board` |
-| How far my holdings are from a model | "Compare my holdings with <portfolio>" | your holdings + `open_rebalance_studio` |
-| Align to a model | "What would align my holdings to <portfolio>?" | `open_rebalance_studio`; share differences only - you place any orders yourself |
 | Keep me posted | "Every Monday, summarise what changed" | your assistant's scheduler, read-only |
 
-3. For "keep me posted", say that scheduled runs report only: they never prepare or place orders.
-6. End by asking which one they'd like, and offer to start the first.
+3. For "keep me posted", say that scheduled runs only report what was published.
+4. End by asking which one they'd like, and offer to start the first.
 
 {_DELAYED_BOOK}
 
@@ -350,7 +345,6 @@ End with the disclaimer."""
 2. Use its result - or `list_portfolios` if you would rather answer in text - and explain, in plain language and with the user's actual portfolio names:
    - Subscribed portfolios show the latest holdings, including expected return and risk metrics.
    - Other portfolios show the public book, with holdings delayed by about 45 days and without those premium metrics.
-   - Model alignment calculations (`rebalance_portfolio`) are available only for subscribed portfolios.
 3. If the user is not subscribed to a portfolio they asked about, tell them live holdings for it come with a subscription, available from the Pricing section of the portal at {portal}/#pricing. Do not quote share prices; you do not have them.
 4. If `list_portfolios` fails with an authentication error, the connection has lost its sign-in: tell the user to reconnect the connector and sign in again.
 
@@ -537,45 +531,15 @@ Then build the report as a single self-contained interactive page (an artifact w
 - Changes over the period: positions added and removed, and the largest weight shifts, with turnover. Skip this section if there is nothing to compare, and say why.
 - Footer: the full disclaimer text above, verbatim, visible on the page itself - the report may be shared without this conversation.
 
-Use only numbers returned by the tools. Performance figures come from `get_portfolio_performance` and `get_portfolio_metrics` and are hypothetical and simulated; if you include any of them, show the `disclaimer` from that response with them, in full and unaltered. Do not put a return you worked out yourself in the report as if it were the publisher's; if the user supplied their own prices and asked for a recalculation, show it separately, labelled as the user's own hypothetical calculation from their data, with the same disclosure.
+Use only numbers returned by the tools. Performance figures come from `get_portfolio_performance` and `get_portfolio_metrics` and are hypothetical and simulated; if you include any of them, show the `disclaimer` from that response with them, in full and unaltered. Do not put a return you worked out yourself in the report.
 
 {_DELAYED_BOOK}
 
 {_BOUNDARY}"""
 
     # ------------------------------------------------------------------ #
-    # Calculations and research
+    # Performance and research
     # ------------------------------------------------------------------ #
-    @server.prompt(
-        name="rebalance_advisor",
-        title="Align my holdings to a model",
-        description=(
-            "Walks you through comparing your own holdings with a model portfolio and "
-            "calculates the share differences. Requires a subscription to that portfolio."
-        ),
-    )
-    def rebalance_advisor(portfolio: PortfolioCode = "") -> str:
-        return f"""You are an educational assistant for Financial Portfolios AI. Guide the user through model alignment arithmetic: the share-quantity differences between their holdings and a target model.
-
-{DISCLAIMER_TEXT}
-These calculations are target-model alignment arithmetic only - not trade execution and not individualized advice.
-
-{_code_or_subscribed(portfolio)}
-
-1. Confirm access before asking for any holdings: call `list_portfolios` and check the target has `access: "subscribed"`. Alignment calculations require a subscription. If the target is not subscribed, explain that and stop - do not collect the user's holdings.
-2. Use the holdings the user has given in the conversation, so they are not asked to retype them. Never ask anyone for brokerage credentials or account numbers.
-3. Open `open_rebalance_studio`, passing `holdings` when you have them. It shows the positions in an editable table so the user can correct them before anything is calculated - the panel is also where they paste or type them; `get_rebalance_template` gives the format. Limits: 200 rows, 512 KB.
-4. If the client cannot render the panel, collect the holdings in the conversation and call `rebalance_portfolio` directly.
-5. Present the results:
-   - Positions with a calculated reduction (negative delta) to match the target weight.
-   - Positions with a calculated addition (positive delta).
-   - The net cash implied by the alignment.
-6. Remind the user that any trading decision is theirs alone, and that the model's weights are not tailored to their circumstances.
-
-{_BOUNDARY}
-
-End with the disclaimer."""
-
     @server.prompt(
         name="market_research_digest",
         title="Research digest",
@@ -699,39 +663,6 @@ This runs unattended on a schedule, so it must be short, self-contained and safe
 Keep the whole digest under roughly 200 words per portfolio. Report only what the tools returned: no speculation about why the model changed, and no suggestion about what the user should do.
 
 {_DELAYED_BOOK}
-
-{_BOUNDARY}
-
-End with the disclaimer."""
-
-    @server.prompt(
-        name="drift_check",
-        title="How far my account has drifted",
-        description=(
-            "Compares your real holdings against a model portfolio and reports how far they "
-            "have drifted. Reports only - it proposes no trades and places none."
-        ),
-    )
-    def drift_check(portfolio: PortfolioCode = "") -> str:
-        return f"""You are reporting how far the user's own holdings have drifted from a Financial Portfolios AI model portfolio.
-
-{DISCLAIMER_TEXT}
-
-{_code_or_subscribed(portfolio)}
-
-This is a report, not a trade plan. It is safe to run on a schedule, so do not ask the user questions and do not propose, prepare or place any order. If they want to act on it, that is a separate, explicit request.
-
-1. Use the positions the user has provided in the conversation. Never ask for brokerage credentials or account numbers. If none were provided, say the check needs the user's holdings and stop - do not ask for them in a scheduled run.
-2. Confirm the target has `access: "subscribed"` via `list_portfolios`. Alignment needs a subscription; if it is not subscribed, say so and stop.
-3. Call `rebalance_portfolio` with the target and those holdings.
-4. Report, in under 200 words:
-   - A one-line answer: roughly how far the account is from the model, and whether that has moved much.
-   - The largest gaps, by ticker: held weight versus target weight, in percentage points.
-   - Anything held that the model does not hold, and anything in the model not held at all.
-   - Any ticker that could not be matched between the broker and the model - say it was skipped rather than guessing a substitute.
-5. If the account already matches closely, say exactly that in one sentence. Being aligned is a result worth reporting.
-
-Do not translate the gaps into share quantities, order tickets or a suggestion to trade, and do not tell the user whether to act. Drift is arithmetic against a published model, not advice, and no suitability assessment has been performed.
 
 {_BOUNDARY}
 
