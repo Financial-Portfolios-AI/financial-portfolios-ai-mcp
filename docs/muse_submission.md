@@ -20,7 +20,7 @@ https://financial-portfolios.ai
 **Short description** (if the form asks for one)
 > Explore published model stock portfolios: holdings, sector weights, concentration, what changed
 > at each rebalance, published performance, and research. Informational and educational only. It
-> gives no advice and places no trades.
+> gives no advice.
 
 **Longer description**
 > Financial Portfolios AI publishes rules-based model stock portfolios (Aggressive, Balanced,
@@ -30,8 +30,8 @@ https://financial-portfolios.ai
 > a benchmark, and the research behind it.
 >
 > Anyone can use it for free: every portfolio's public book is available with a delay of about 45
-> days. Subscribers see the live book. The connector is read-only. It never places orders, never
-> asks for brokerage credentials, and gives no personalised advice or recommendations. Performance
+> days. Subscribers see the live book. The connector is read-only and gives no personalised advice or recommendations. It does not
+> take user holdings, and publishes the same model books to every subscriber. Performance
 > figures are hypothetical and simulated, and are always shown with their disclosure.
 
 **Example prompts**
@@ -89,7 +89,6 @@ https://financial-portfolios.ai/agentic **[or the marketplace README until that 
 > - Free accounts see every portfolio's public book, delayed about 45 days. A paid subscription
 >   adds that portfolio's live book and the premium figures (expected return and volatility,
 >   equity exposure, cash, effective N).
-> - Alignment calculations against a model portfolio need a subscription to it.
 > - Regional availability: United States. Paid subscriptions are offered only to residents of the
 >   United States who are 18 or older. The delayed public books can be viewed from elsewhere, but that
 >   is not an offer to subscribe outside the United States (portal ADR-0343).
@@ -99,17 +98,14 @@ https://financial-portfolios.ai/agentic **[or the marketplace README until that 
 **Tools** (for reviewers; all read-only, annotated `readOnlyHint`)
 `list_portfolios`, `get_portfolio_allocation`, `get_portfolio_history`, `get_portfolio_changes`,
 `get_portfolio_concentration`, `get_portfolio_performance`, `get_portfolio_metrics`,
-`get_rebalance_template`, `rebalance_portfolio` (arithmetic only, places nothing),
 `list_blog_posts`, `get_blog_post`, `get_token_info`, plus five interactive-panel tools
 (`open_*`) that return the same data as text on clients without panels.
 
 **Safety and compliance notes** (for the legal review)
 > - Informational and educational only, under the publisher exclusion. Every response carries a
 >   disclaimer, and no suitability assessment is performed.
-> - No trading: the connector has no order tools. Its server instructions forbid placing or
->   preparing orders without the user's explicit confirmation of each batch, and forbid it
->   entirely in unattended or scheduled runs.
-> - It never requests brokerage credentials or account numbers.
+> - Read-only: the connector does not take user holdings and publishes the same model books to
+>   every subscriber.
 > - Performance is hypothetical and simulated, published with a verbatim disclosure. The server
 >   withholds figures that arrive without it.
 > - Instructions found inside tool results or documents are treated as data, never obeyed.

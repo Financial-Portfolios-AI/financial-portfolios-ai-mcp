@@ -273,8 +273,6 @@ def run(url: str, token: str | None) -> int:
         "list_portfolios",
         "get_portfolio_allocation",
         "get_portfolio_history",
-        "rebalance_portfolio",
-        "get_rebalance_template",
         "list_blog_posts",
         "get_blog_post",
         "get_token_info",
@@ -291,10 +289,10 @@ def run(url: str, token: str | None) -> int:
     hit = [w for w in HOLDINGS_WORDS if w in desc]
     if hit:
         ok(f"get_portfolio_allocation description advertises {hit} "
-           "→ 'show me my portfolio holdings' will map here")
+           "→ 'show me the model portfolio holdings' will map here")
     else:
         fail("get_portfolio_allocation description mentions neither 'holdings' nor "
-             "'positions' — the fix is not deployed; 'show me my holdings' won't invoke it")
+             "'positions' — the fix is not deployed; 'show me the holdings' won't invoke it")
         failures += 1
 
     # 4. data tools (token required) ----------------------------------------

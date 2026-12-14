@@ -18,7 +18,7 @@ Google Cloud's **Vertex AI Extensions** allow Gemini models (e.g. Gemini 1.5 Pro
 2. **Extension Details:**
    - **Name:** `financial-portfolios-ai`
    - **Display Name:** `Financial Portfolios AI Extension`
-   - **Description:** `Quantitative portfolio manager: access model asset allocations, calculate rebalancing orders, and read market research.`
+   - **Description:** `Quantitative portfolio manager: access model asset allocations and read market research.`
 3. **API Specification:**
    - Choose **OpenAPI 3.0 (YAML/JSON)**.
    - Upload [`openapi.yaml`](../openapi.yaml) or provide the URL: `https://<your-cloud-run-domain>/openapi.yaml`.
@@ -31,7 +31,7 @@ Google Cloud's **Vertex AI Extensions** allow Gemini models (e.g. Gemini 1.5 Pro
 ### Step 3: Test with Gemini via Vertex AI Studio
 1. Open **Vertex AI Studio** -> **Chat**.
 2. Under **Model Parameters**, enable your newly created **`financial-portfolios-ai`** Extension.
-3. Test a query: *"Show me the asset allocation of AQA_AGGRESSIVE and the required rebalance orders for my portfolio."*
+3. Test a query: *"Show me the asset allocation of AQA_AGGRESSIVE and what changed in it recently."*
 
 ---
 

@@ -29,8 +29,6 @@ from financial_portfolios_ai.models import (
     PortfolioSnapshot,
     PortfolioSummary,
     Position,
-    RebalanceOrder,
-    RebalanceResult,
 )
 
 
@@ -100,41 +98,6 @@ def mock_portfolio_history():
         days=30,
         total_snapshots=0,
         snapshots=[],
-    )
-
-
-@pytest.fixture
-def mock_rebalance_result():
-    return RebalanceResult(
-        portfolio_code="AQA_AGGRESSIVE",
-        snapshot_date="2026-08-20",
-        total_orders=2,
-        portfolio_value=10000.0,
-        orders=[
-            RebalanceOrder(
-                ticker="NVDA",
-                action="BUY",
-                quantity=5.0,
-                estimated_price=120.0,
-                estimated_value=600.0,
-                current_weight_pct=5.0,
-                target_weight_pct=20.0,
-                change_pct=15.0,
-                notes=None,
-            ),
-            RebalanceOrder(
-                ticker="INTC",
-                action="SELL",
-                quantity=10.0,
-                estimated_price=30.0,
-                estimated_value=300.0,
-                current_weight_pct=10.0,
-                target_weight_pct=0.0,
-                change_pct=-10.0,
-                notes=None,
-            ),
-        ],
-        csv_raw="action,ticker,quantity,price,value\nBUY,NVDA,5,120.0,600.0\nSELL,INTC,10,30.0,300.0",
     )
 
 

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Financial Portfolios AI API
-  description: Official REST API for Financial Portfolios AI (https://financial-portfolios.ai). Access quantitative portfolio model allocations, historical snapshots, rebalancing alignment engine, and proprietary investment research. All data is provided for informational and educational purposes under the publisher exclusion.
+  description: Official REST API for Financial Portfolios AI (https://financial-portfolios.ai). Access quantitative portfolio model allocations, historical snapshots, and proprietary investment research. All data is provided for informational and educational purposes under the publisher exclusion.
   version: 1.0.0
   contact:
     name: Financial Portfolios AI Support
@@ -114,65 +114,6 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '404':
           $ref: '#/components/responses/NotFoundError'
-
-  /api/v1/portfolios/{portfolio_code}/rebalance:
-    post:
-      operationId: rebalancePortfolio
-      summary: Calculate portfolio model alignment arithmetic
-      description: Upload user's current holdings (max 200 rows, 512 KB) and calculate mathematical BUY/SELL deltas to match the target portfolio model. Informational calculation only.
-      security:
-        - ApiKeyAuth: []
-      parameters:
-        - name: portfolio_code
-          in: path
-          required: true
-          description: Target portfolio code (e.g. AQA_AGGRESSIVE)
-          schema:
-            type: string
-            example: AQA_AGGRESSIVE
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required:
-                - file
-              properties:
-                file:
-                  type: string
-                  format: binary
-                  description: Holdings CSV file containing ticker and quantity columns (max 200 rows, 512 KB)
-                as_of:
-                  type: string
-                  description: Optional target date snapshot
-      responses:
-        '200':
-          description: Rebalancing orders result (returns raw CSV by default on REST endpoint)
-          content:
-            text/csv:
-              schema:
-                type: string
-                description: Raw rebalance orders in CSV format
-        '401':
-          $ref: '#/components/responses/UnauthorizedError'
-        '422':
-          description: Invalid holdings format
-
-  /api/v1/portfolios/rebalance/template:
-    get:
-      operationId: getRebalanceTemplate
-      summary: Download holdings CSV template
-      description: "Download sample CSV template required for uploading user holdings (limits: max 200 rows, 512 KB)."
-      security:
-        - ApiKeyAuth: []
-      responses:
-        '200':
-          description: Holdings CSV template
-          content:
-            text/csv:
-              schema:
-                type: string
 
   /api/v1/blog/posts:
     get:

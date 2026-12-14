@@ -82,7 +82,7 @@
   <div id="browse">
     <div class="toolbar">
       <input id="search" type="search" placeholder="Search research" aria-label="Search research">
-      <button id="held" class="chip" type="button" aria-pressed="false">Mentions my holdings</button>
+      <button id="held" class="chip" type="button" aria-pressed="false">Mentions model holdings</button>
       <span id="count" class="meta"></span>
     </div>
     <div id="list" class="list"><div class="empty">Loading research…</div></div>
@@ -277,7 +277,7 @@
     const mentions = mentionedTickers(post);
     $("post").innerHTML = `<h1 style="margin-top:14px">${esc(post.title)}</h1>`
       + `<div class="meta" style="margin-top:4px">${esc([dateOf(post), post.author].filter(Boolean).join(" · "))}</div>`
-      + (mentions.length ? `<div class="note">Mentions holdings in your portfolios: ${esc(mentions.join(", "))}.</div>` : "")
+      + (mentions.length ? `<div class="note">Mentions model-portfolio holdings: ${esc(mentions.join(", "))}.</div>` : "")
       + body
       + `<div class="note">Research and commentary, informational only. Nothing here is a recommendation to buy or sell, and a stock's appearance in a post is not a view on owning it.</div>`;
     renderActions();
@@ -348,7 +348,7 @@
   // ---------------------------------------------------------------------------
   function askText() {
     if (state.open) return `Using the Research Reader, summarise "${state.open.title}" and what it says.`;
-    if (state.heldOnly) return "Using the Research Reader, summarise the research that mentions holdings in my portfolios.";
+    if (state.heldOnly) return "Using the Research Reader, summarise the research that mentions model-portfolio holdings.";
     return state.search
       ? `Using the Research Reader, summarise what the research says about ${state.search}.`
       : "Using the Research Reader, summarise the latest research.";
@@ -415,7 +415,7 @@
     const next = !state.heldOnly;
     if (next && !state.tickers) {
       $("held").disabled = true;
-      $("list").innerHTML = `<div class="empty">Reading your holdings…</div>`;
+      $("list").innerHTML = `<div class="empty">Reading model holdings…</div>`;
       try {
         await loadTickers();
       } catch (err) {

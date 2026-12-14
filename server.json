@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.financial-portfolios/financial-portfolios-ai",
   "title": "Financial Portfolios AI",
-  "description": "Systematic model portfolios: allocations, holdings history, model-alignment arithmetic, research.",
-  "version": "1.6.0",
+  "description": "Systematic model portfolios: allocations, holdings history, research.",
+  "version": "1.7.0",
   "websiteUrl": "https://financial-portfolios.ai",
   "repository": {
     "url": "https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp",

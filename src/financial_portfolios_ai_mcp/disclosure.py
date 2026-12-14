@@ -21,7 +21,7 @@ DISCLAIMER = (
 DISCLAIMER_TEXT = f"DISCLAIMER: {DISCLAIMER}"
 
 SERVICE_DESCRIPTION = (
-    "Research systematic, AI-driven model portfolios: target allocations, holdings history, "
-    "model-alignment arithmetic, and quantitative market research. Subscribers see their live "
+    "Research systematic, AI-driven model portfolios: target allocations, holdings history "
+    "and quantitative market research. Subscribers see their live "
     "book; non-subscribers see the public book delayed by about 45 days. " + DISCLAIMER
 )

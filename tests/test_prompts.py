@@ -24,12 +24,10 @@ EXPECTED_PROMPTS = {
     "portfolio_changes",
     "compare_portfolios",
     "find_holding",
-    "rebalance_advisor",
     "market_research_digest",
     "portfolio_performance",
     "most_held_stocks",
     "portfolio_digest",
-    "drift_check",
     "portfolio_report",
 }
 
@@ -101,7 +99,7 @@ async def test_holdings_prompts_explain_the_delayed_book(name):
 # Blank portfolio code resolves the user's own portfolios
 # --------------------------------------------------------------------------- #
 @pytest.mark.asyncio
-@pytest.mark.parametrize("name", ["portfolio_review", "portfolio_changes", "rebalance_advisor", "portfolio_report"])
+@pytest.mark.parametrize("name", ["portfolio_review", "portfolio_changes", "portfolio_report"])
 async def test_blank_code_uses_subscribed_portfolios_not_a_fixed_default(name):
     text = await _render(name, {})
     assert "`list_portfolios`" in text
@@ -173,31 +171,6 @@ async def test_find_holding_normalises_the_ticker_and_requires_it():
 
 
 @pytest.mark.asyncio
-async def test_rebalance_checks_entitlement_before_collecting_holdings():
-    """A non-subscriber must not be asked to hand over holdings that will be refused."""
-    text = await _render("rebalance_advisor", {"portfolio": "AQA_BALANCED"})
-    check = text.index("Confirm access before asking for any holdings")
-    collect = text.index("Use the holdings the user has given in the conversation")
-    assert check < collect
-    assert "do not collect the user's holdings" in text
-
-
-@pytest.mark.asyncio
-async def test_rebalance_uses_holdings_the_user_provides_and_names_no_other_connector():
-    """OpenAI review (2026-10-25) flags text that steers the model to another plugin or connector;
-    holdings come from the user, and asking for credentials is never acceptable."""
-    text = await _render("rebalance_advisor")
-    assert "holdings the user has given in the conversation" in text
-    assert "connector is available" not in text and "portfolio-tracking connector" not in text
-    assert "Never ask anyone for brokerage credentials" in text
-    # The Studio shows what arrived so the user can correct it before anything is calculated.
-    assert "open_rebalance_studio" in text
-    assert "editable table" in text
-    # And a client that cannot render it still has a path.
-    assert "cannot render the panel" in text
-
-
-@pytest.mark.asyncio
 async def test_performance_prompt_carries_the_disclosure_rule():
     text = await _render("portfolio_performance", {"portfolio": "AQA_BALANCED"})
     assert "hypothetical and simulated" in text
@@ -223,27 +196,11 @@ async def test_digest_is_written_to_run_unattended():
 async def test_start_here_offers_every_journey_and_keeps_schedules_read_only():
     text = await _render("start_here")
     for tool in ("open_access_centre", "open_portfolio_explorer", "get_portfolio_performance",
-                 "open_breadth_board", "open_rebalance_studio"):
+                 "open_breadth_board"):
         assert tool in text
-    assert "never prepare or place orders" in text
+    assert "only report what was published" in text
     # No journey depends on, or names, another connector (OpenAI review, 2026-10-25).
     assert "connector" not in text.split("Journey")[1].split("Keep me posted")[0]
-
-
-@pytest.mark.asyncio
-async def test_drift_check_reports_without_proposing_trades():
-    """It is schedulable, so it must not drift into preparing orders unattended.
-
-    Turning gaps into share quantities is the step that needs a person looking at it, and a
-    scheduled run has nobody looking.
-    """
-    text = await _render("drift_check", {"portfolio": "AQA_BALANCED"})
-    assert "do not propose, prepare or place any order" in text
-    assert "Do not translate the gaps into share quantities" in text
-    assert "do not ask for them in a scheduled run" in text
-    assert "portfolio-tracking connector" not in text
-    # An aligned account is a result, not an empty report.
-    assert "Being aligned is a result worth reporting" in text
 
 
 @pytest.mark.asyncio
@@ -412,9 +369,7 @@ async def test_report_carries_the_disclosure_and_computes_no_performance_of_its_
     assert "days=30" in text
     assert "hypothetical and simulated" in text
     assert "in full and unaltered" in text
-    # A recalculation from the user's own prices may be shown, but never as the publisher's figure.
-    assert "labelled as the user's own hypothetical calculation" in text
-    assert "as if it were the publisher's" in text
+    assert "Do not put a return you worked out yourself" in text
 
 
 @pytest.mark.asyncio

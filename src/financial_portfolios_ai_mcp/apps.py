@@ -22,7 +22,6 @@ from mcp.server.apps import Apps
 from financial_portfolios_ai_mcp.access_centre import register_access_centre
 from financial_portfolios_ai_mcp.breadth_board import register_breadth_board
 from financial_portfolios_ai_mcp.explorer import build_explorer
-from financial_portfolios_ai_mcp.rebalance_studio import register_rebalance_studio
 from financial_portfolios_ai_mcp.research_reader import register_research_reader
 
 
@@ -30,7 +29,6 @@ def build_apps() -> Apps:
     """The Apps extension carrying every app's UI resource and tools."""
     apps = build_explorer()
     register_access_centre(apps)
-    register_rebalance_studio(apps)
     register_research_reader(apps)
     register_breadth_board(apps)
     return apps

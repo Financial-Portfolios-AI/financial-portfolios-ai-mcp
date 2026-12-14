@@ -43,9 +43,8 @@ What the repo *must* get right, because review checks the live server:
 - **Every tool needs a `title` and the applicable `readOnlyHint` / `destructiveHint`.**
   This is a hard requirement — the portal flags tools missing them and groups
   unannotated tools separately. Ours are set in [`tools.py`](../src/financial_portfolios_ai_mcp/tools.py):
-  all eight are `readOnlyHint: true`, `openWorldHint: true` (they read through the portal
-  API and persist nothing, `rebalance_portfolio` included — it computes share differences
-  and stores nothing).
+  all are `readOnlyHint: true`, `openWorldHint: true` (they read through the portal
+  API and persist nothing).
 - **OAuth 2.0/2.1 for authenticated services** — we serve the RFC 9728 challenge.
 - A public privacy policy. *Missing or incomplete privacy policy is an immediate rejection.*
 

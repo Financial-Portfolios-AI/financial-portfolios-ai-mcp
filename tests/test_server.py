@@ -27,15 +27,13 @@ def test_server_metadata():
 
 @pytest.mark.asyncio
 async def test_tool_registration():
-    """Verify that all 8 required tools are registered."""
+    """Verify that all required tools are registered."""
     tools = await mcp_server.list_tools()
     tool_names = {t.name for t in tools}
     expected_tools = {
         "list_portfolios",
         "get_portfolio_allocation",
         "get_portfolio_history",
-        "rebalance_portfolio",
-        "get_rebalance_template",
         "list_blog_posts",
         "get_blog_post",
         "get_token_info",
@@ -61,7 +59,7 @@ async def test_prompt_registration():
     """Verify prompt templates are registered."""
     prompts = await mcp_server.list_prompts()
     prompt_names = {p.name for p in prompts}
-    assert {"portfolio_review", "rebalance_advisor", "market_research_digest"}.issubset(prompt_names)
+    assert {"portfolio_review", "market_research_digest"}.issubset(prompt_names)
 
 
 def test_app_health_endpoints():
@@ -376,14 +374,9 @@ def test_instructions_still_forbid_computing_performance_from_another_source():
     """
     text = mcp_server.instructions
     assert "The boundary is authorship, not subject." in text
-    # A user's own prices may be used to recalculate, but the result is the USER's, never ours.
-    assert "Recalculating with the user's own price data:" in text
-    assert "the user's own hypothetical calculation" in text
-    assert "never the publisher's" in text
-    assert "may differ from `get_portfolio_performance` and the website" in text
-    assert "do not adapt it to their circumstances" in text
+    assert "Do not\nrecalculate performance from prices or other data supplied" in text
     # The delayed public book stays described as the published book, not the current allocation.
-    assert "not the current allocation" in text
+    assert "never present\n   one as the current allocation" in text
     # The worked example stays: "which holdings did best" is answered by the published metrics.
     assert "did best" in text and "`get_portfolio_metrics` for the published book" in text
     # And the derived tools must not be mistaken for performance.
@@ -402,26 +395,6 @@ def test_the_three_rules_survive_a_truncated_read():
     assert "delayed about 45 days" in head
     assert "hypothetical and simulated" in head
     assert "disclaimer" in head
-
-
-def test_instructions_gate_order_placement_behind_confirmation():
-    """The propose-confirm rule has to live here, not only in a Claude Code plugin.
-
-    The broker-order-prep skill carries these rails for plugin users; claude.ai and ChatGPT
-    users reach the same connector with no plugin at all, so the server states them.
-    """
-    text = mcp_server.instructions
-    assert "places no orders" in text
-    assert "explicit confirmation of that specific batch" in text
-    # "Always rebalance me" is the phrasing that sounds like standing permission and is not.
-    assert "no standing authorization and no auto-execute" in text.lower()
-    assert "always rebalance me" in text
-    # A broker that allows unattended execution does not relax the rule.
-    assert "permit unattended execution" in text
-    # And the failure modes that produce a wrong order rather than no order.
-    assert "Never invent a price, balance, position or fill" in text
-    assert "Never silently substitute a symbol" in text
-    assert "Never ask for brokerage credentials" in text
 
 
 def test_instructions_do_not_steer_the_model_to_other_connectors():
@@ -444,17 +417,3 @@ async def test_every_tool_sets_all_three_hints_explicitly():
         assert a.get("title"), tool.name
         for key in ("readOnlyHint", "destructiveHint", "openWorldHint"):
             assert isinstance(a.get(key), bool), (tool.name, key)
-
-
-def test_recalculation_wording_does_not_send_the_model_to_another_connector():
-    """OpenAI's scan (1.4.7) objected to instructions that tell the model to use another connector.
-
-    The recalculation rule covers prices the USER provides in the conversation; it must never
-    name a market-data provider or tell the model to go and fetch prices from elsewhere.
-    """
-    text = mcp_server.instructions
-    start = text.index("Recalculating with the user's own price data:")
-    section = text[start:text.index("Context about the companies held:", start)]
-    for banned in ("market-data", "market data provider", "connector", "plugin", "fetch", "look up prices"):
-        assert banned not in section.lower(), banned
-    assert "typed, pasted or uploaded" in section

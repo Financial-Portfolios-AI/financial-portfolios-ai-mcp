@@ -3,9 +3,9 @@
 `list_blog_posts` and `get_blog_post` work, but reading through a model means asking for a
 list, choosing by number, then waiting for prose to be relayed back. The app lists what is
 there, opens a post in place, and - the part a chat cannot do well - marks which posts
-mention a ticker the user's portfolios actually hold.
+mention a ticker the model portfolios actually hold.
 
-That last part is first-party only: our own research joined to our own holdings. No outside
+That last part is first-party only: our own research joined to our own model holdings. No outside
 data, no prices, no performance.
 """
 
@@ -88,6 +88,6 @@ def register_research_reader(apps: Apps) -> None:
         load_app_html(RESEARCH_HTML),
         name="research-reader",
         title="Research Reader",
-        description="Browse and read Financial Portfolios AI research, including posts that mention your holdings.",
+        description="Browse and read Financial Portfolios AI research, including posts that mention model-portfolio tickers.",
         prefers_border=True,
     )

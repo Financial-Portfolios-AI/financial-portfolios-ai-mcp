@@ -53,7 +53,7 @@ def build_card(origin: str) -> dict[str, Any]:
         "title": "Financial Portfolios AI",
         "description": (
             "Systematic model portfolios: allocations, holdings history, "
-            "model-alignment arithmetic, research."
+            "research."
         ),
         "websiteUrl": "https://financial-portfolios.ai",
         "repository": {

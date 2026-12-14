@@ -5,8 +5,8 @@
 Connects to `${PUBLIC_ORIGIN}/mcp`.
 
 Systematic, AI-driven model portfolios. This extension connects Gemini CLI to the Financial
-Portfolios AI MCP server so you can inspect published model portfolios, see how they change,
-and compare your own holdings against them.
+Portfolios AI MCP server so you can inspect published model portfolios, and see how they change.
+This connector does not take user holdings. It publishes the same model books to every subscriber.
 
 ## Three rules that govern every answer
 
@@ -18,10 +18,8 @@ and compare your own holdings against them.
 3. **Performance figures are hypothetical and simulated.** They come from
    `get_portfolio_performance` and `get_portfolio_metrics`, computed from the model's
    published holdings and total-return prices - never from a real account. Each response
-   carries a `disclaimer`; show it with the figures, in full and unaltered. If the user
-   supplies their own prices and asks for a recalculation, you may work it out from the
-   published weights, but present it as the user's own hypothetical calculation from their
-   data - never as the publisher's figure - and say it may differ from the website.
+   carries a `disclaimer`; show it with the figures, in full and unaltered. Do not compute performance
+   of your own.
 
 ## What the tools give you
 
@@ -36,8 +34,6 @@ and compare your own holdings against them.
 | `get_portfolio_changes` | What the model opened, closed, raised and cut, plus turnover |
 | `open_breadth_board` | Across all your portfolios: most widely held stocks, overlap, dominant sectors |
 | `open_access_centre` | What this account can see, what the delayed book withholds, connection state |
-| `rebalance_portfolio` | Share-quantity differences between your holdings and a target model |
-| `get_rebalance_template` | The holdings CSV format (max 200 rows, 512 KB) |
 | `list_blog_posts`, `get_blog_post` | Quantitative research and market commentary |
 
 ### Notes for this client
@@ -51,16 +47,10 @@ and compare your own holdings against them.
   `cash_allocation`. `get_portfolio_concentration` derives concentration and sector figures from the
   weights, so those remain available on a delayed book.
 
-## Your own holdings
+## No user holdings
 
-The server holds published model portfolios and never your positions. `rebalance_portfolio`
-compares holdings you supply against a target model - pass them as
-`[{"ticker": "AAPL", "quantity": 40}, ...]` or as CSV. If another connected tool can read your
-brokerage positions, take them from there rather than asking the user to retype them. Never ask
-anyone for brokerage credentials or account numbers.
-
-The result is arithmetic: the difference between the weights you hold and the weights the model
-publishes. It is not a recommendation to trade, and it places no orders.
+The server holds published model portfolios only, never positions of the user. Do not ask for or read the
+user's holdings, compare them with a model, or work out amounts to buy or sell.
 
 ## Combining with other tools
 
