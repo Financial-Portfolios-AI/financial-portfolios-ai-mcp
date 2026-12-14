@@ -9,7 +9,7 @@ suitability assessment has been performed.
 
 ---
 
-## Version 1.7.0
+## Version 2.0.0
 
 - Features that took your own holdings have been removed, along with the panel and prompts that
   used them. This connector does not take user holdings. It publishes the same model books to every subscriber.

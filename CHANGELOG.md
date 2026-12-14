@@ -9,7 +9,7 @@ Customer-facing notes for each release are in [RELEASE_NOTES.md](RELEASE_NOTES.m
 
 ## [Unreleased]
 
-## [1.7.0] - 2026-12-13
+## [2.0.0] - 2026-12-13
 
 ### Removed
 - Tools `rebalance_portfolio`, `open_rebalance_studio` (with its MCP App) and
@@ -458,8 +458,8 @@ not show the corresponding control.
 
 Initial release.
 
-[Unreleased]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.7.0...HEAD
-[1.7.0]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.6.0...v1.7.0
+[Unreleased]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp/compare/v1.4.7...v1.5.0

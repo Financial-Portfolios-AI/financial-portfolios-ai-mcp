@@ -3,7 +3,7 @@
   "name": "ai.financial-portfolios/financial-portfolios-ai",
   "title": "Financial Portfolios AI",
   "description": "Systematic model portfolios: allocations, holdings history, research.",
-  "version": "1.7.0",
+  "version": "2.0.0",
   "websiteUrl": "https://financial-portfolios.ai",
   "repository": {
     "url": "https://github.com/Financial-Portfolios-AI/financial-portfolios-ai-mcp",
